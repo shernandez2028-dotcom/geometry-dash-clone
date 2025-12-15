@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Geometry Dash Clone</title>
+  <style>
+    body {
+      margin: 0;
+      background: #111;
+      overflow: hidden;
+      font-family: Arial, sans-serif;
+      color: white;
+    }
+    canvas {
+      display: block;
+      margin: auto;
+      background: #1e1e1e;
+    }
+    .menu {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+    button, input {
+      padding: 12px 20px;
+      margin: 10px;
+      font-size: 18px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+<div id="mainMenu" class="menu">
+  <h1>Geometry Dash Clone</h1>
+  <button onclick="startGame()">Play</button>
+  <button onclick="openOptions()">Options</button>
+</div>
+
+<div id="optionsMenu" class="menu" style="display:none;">
+  <h2>Options</h2>
+  <p>Jump: SPACE</p>
+  <p>Restart: ENTER</p>
+
+  <label>Player Color</label>
+  <input type="color" id="colorPicker" value="#00ffff">
+
+  <button onclick="backToMenu()">Back</button>
+</div>
+
+<canvas id="game" width="900" height="400"></canvas>
+
+<script>
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+
+const mainMenu = document.getElementById("mainMenu");
+const optionsMenu = document.getElementById("optionsMenu");
+const colorPicker = document.getElementById("colorPicker");
+
+let gameState = "menu";
+
+let gravity = 0.8;
+let jumpPower = -14;
+let speed = 6;
+let gameOver = false;
+
+const groundY = 330;
+
+const player = {
+  x: 80,
+  y: 300,
+  size: 30,
+  yVel: 0,
+  grounded: false,
+  color: "#00ffff"
+};
+
+let obstacles = [];
+
+function startGame() {
+  gameState = "game";
+  mainMenu.style.display = "none";
+  optionsMenu.style.display = "none";
+  resetGame();
+}
+
+function openOptions() {
+  mainMenu.style.display = "none";
+  optionsMenu.style.display = "flex";
+}
+
+function backToMenu() {
+  mainMenu.style.display = "flex";
+  optionsMenu.style.display = "none";
+}
+
+function resetGame() {
+  obstacles = [];
+  player.y = 300;
+  player.yVel = 0;
+  gameOver = false;
+}
+
+setInterval(() => {
+  if (gameState === "game" && !gameOver) {
+    obstacles.push({
+      x: canvas.width,
+      y: groundY,
+      width: 30,
+      height: 30
+    });
+  }
+}, 1200);
+
+document.addEventListener("keydown", e => {
+  if (gameState !== "game") return;
+
+  if (e.code === "Space" && player.grounded) {
+    player.yVel = jumpPower;
+    player.grounded = false;
+  }
+  if (e.code === "Enter" && gameOver) {
+    resetGame();
+  }
+});
+
+colorPicker.addEventListener("input", e => {
+  player.color = e.target.value;
+});
+
+function update() {
+  if (gameState !== "game" || gameOver) return;
+
+  player.yVel += gravity;
+  player.y += player.yVel;
+
+  if (player.y + player.size >= groundY) {
+    player.y = groundY - player.size;
+    player.yVel = 0;
+    player.grounded = true;
+  }
+
+  obstacles.forEach(o => o.x -= speed);
+  obstacles = obstacles.filter(o => o.x + o.width > 0);
+
+  obstacles.forEach(o => {
+    if (
+      player.x < o.x + o.width &&
+      player.x + player.size > o.x &&
+      player.y < o.y &&
+      player.y + player.size > o.y - o.height
+    ) {
+      gameOver = true;
+    }
+  });
+}
+
+function draw() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  if (gameState !== "game") return;
+
+  ctx.fillStyle = "#444";
+  ctx.fillRect(0, groundY, canvas.width, 10);
+
+  ctx.fillStyle = player.color;
+  ctx.fillRect(player.x, player.y, player.size, player.size);
+
+  ctx.fillStyle = "#ff0044";
+  obstacles.forEach(o =>
+    ctx.fillRect(o.x, o.y - o.height, o.width, o.height)
+  );
+
+  if (gameOver) {
+    ctx.fillStyle = "white";
+    ctx.font = "40px Arial";
+    ctx.fillText("GAME OVER", 320, 180);
+    ctx.font = "20px Arial";
+    ctx.fillText("Press ENTER to restart", 330, 220);
+  }
+}
+
+function loop() {
+  update();
+  draw();
+  requestAnimationFrame(loop);
+}
+
+loop();
+</script>
+</body>
+</html>
